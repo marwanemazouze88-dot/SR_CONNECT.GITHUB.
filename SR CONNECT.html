@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IntraNet — Espace Collaboratif</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #F0F4F8; color: #1E293B; height: 100vh; overflow: hidden; display: flex; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 240px; background: #0F172A; display: flex; flex-direction: column;
+    transition: width 0.3s ease; flex-shrink: 0; overflow: hidden;
+    box-shadow: 2px 0 12px rgba(0,0,0,0.2);
+  }
+  #sidebar.collapsed { width: 64px; }
+
+  .sidebar-logo {
+    padding: 18px 14px; border-bottom: 1px solid #1E293B;
+    display: flex; align-items: center; gap: 12;
+  }
+  .logo-icon {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg,#3B82F6,#06B6D4);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff;
+  }
+  .logo-text { color: #F8FAFC; font-weight: 700; font-size: 16px; white-space: nowrap; }
+
+  nav { flex: 1; padding: 12px 8px; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 12; width: 100%;
+    padding: 10px 12px; border-radius: 8px; border: none; cursor: pointer;
+    margin-bottom: 4px; text-align: left; background: transparent;
+    color: #94A3B8; transition: all 0.2s; font-size: 14px; font-weight: 500;
+    position: relative; white-space: nowrap; font-family: inherit;
+  }
+  .nav-btn:hover { background: #1E293B; color: #CBD5E1; }
+  .nav-btn.active { background: linear-gradient(90deg,#3B82F6,#06B6D4); color: #fff; }
+  .nav-icon { font-size: 18px; flex-shrink: 0; width: 24px; text-align: center; }
+  .badge {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: #EF4444; color: #fff; border-radius: 10px;
+    font-size: 11px; padding: 1px 6px; font-weight: 700;
+  }
+  #sidebar.collapsed .badge { right: 4px; top: 6px; transform: none; }
+
+  .sidebar-user {
+    padding: 10px 8px; border-top: 1px solid #1E293B;
+    display: flex; align-items: center; gap: 10; padding: 12px 12px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff;
+  }
+  .user-info-text .uname { color: #F8FAFC; font-size: 13px; font-weight: 600; }
+  .user-info-text .urole { color: #64748B; font-size: 11px; }
+
+  /* MAIN */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* TOPBAR */
+  #topbar {
+    background: #fff; height: 60px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08); flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  #toggle-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: #64748B; }
+  .search-box {
+    background: #F1F5F9; border-radius: 8px; padding: 7px 14px;
+    display: flex; align-items: center; gap: 8;
+  }
+  .search-box input {
+    border: none; background: transparent; outline: none;
+    font-size: 14px; color: #1E293B; width: 200px;
+  }
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .date-label { color: #64748B; font-size: 13px; }
+
+  /* CONTENT */
+  #content { flex: 1; overflow-y: auto; padding: 24px; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom: 20px; }
+  .page-header h1 { font-size: 20px; font-weight: 700; }
+  .page-header p { color: #64748B; font-size: 13px; margin-top: 4px; }
+  .page-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+
+  /* CARDS */
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+
+  /* STATS */
+  .stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 16;
+  }
+  .stat-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+  }
+  .stat-value { font-size: 26px; font-weight: 700; }
+  .stat-label { font-size: 12px; color: #64748B; }
+
+  /* DASHBOARD GRID */
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* SECTION CARD */
+  .section-card { background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .section-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .section-card-header h3 { font-size: 15px; font-weight: 700; }
+  .see-all { background: none; border: none; color: #3B82F6; cursor: pointer; font-size: 13px; font-family: inherit; }
+
+  /* LIST ITEMS */
+  .list-item { padding: 10px 0; border-bottom: 1px solid #F1F5F9; cursor: pointer; }
+  .list-item:last-child { border-bottom: none; }
+  .tag { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 4px; display: inline-block; }
+  .tag-important { background: #FEF3C7; color: #D97706; }
+  .tag-cat { background: #F1F5F9; color: #64748B; }
+  .item-title { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .item-meta { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+
+  /* ONLINE USER */
+  .online-user { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #F1F5F9; }
+  .online-user:last-child { border-bottom: none; }
+  .avatar-wrap { position: relative; }
+  .online-dot {
+    position: absolute; bottom: 0; right: 0;
+    width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff;
+  }
+  .online-dot.on { background: #10B981; }
+  .online-dot.off { background: #94A3B8; }
+  .online-name { font-size: 13px; font-weight: 600; }
+  .online-post { font-size: 11px; color: #94A3B8; }
+
+  /* ACTUALITES */
+  .actu-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; }
+  .actu-card {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); cursor: pointer;
+    border-left: 4px solid #E2E8F0; transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .actu-card.important { border-left-color: #F59E0B; }
+  .actu-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .actu-card h3 { font-size: 15px; font-weight: 700; margin: 8px 0; }
+  .actu-card p { font-size: 13px; color: #64748B; line-height: 1.5; margin-bottom: 12px; }
+
+  /* ACTU DETAIL */
+  #actu-detail { display: none; }
+  #actu-detail.show { display: block; }
+  .actu-detail-card { background: #fff; border-radius: 12px; padding: 28px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .back-btn { background: none; border: none; color: #3B82F6; cursor: pointer; font-size: 14px; margin-bottom: 16px; font-family: inherit; }
+  .actu-detail-card h2 { font-size: 20px; font-weight: 700; margin: 10px 0 8px; }
+  .actu-detail-meta { color: #64748B; font-size: 13px; margin-bottom: 20px; }
+  .actu-detail-body { color: #475569; line-height: 1.7; font-size: 15px; }
+
+  /* MESSAGES */
+  .msg-layout { display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
+  .msg-layout.no-detail { grid-template-columns: 1fr; }
+  .inbox { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+  .inbox-item {
+    padding: 14px 18px; border-bottom: 1px solid #F1F5F9;
+    cursor: pointer; display: flex; gap: 12; align-items: flex-start;
+    transition: background 0.15s;
+  }
+  .inbox-item:hover { background: #F8FAFC; }
+  .inbox-item.active { background: #EFF6FF; }
+  .inbox-item.unread { background: #F8FAFF; }
+  .inbox-sender { font-size: 13px; font-weight: 500; }
+  .inbox-item.unread .inbox-sender { font-weight: 700; }
+  .inbox-subject { font-size: 13px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inbox-item.unread .inbox-subject { color: #1E293B; font-weight: 600; }
+  .inbox-date { font-size: 11px; color: #94A3B8; }
+  .unread-dot { width: 8px; height: 8px; border-radius: 50%; background: #3B82F6; margin-top: 4px; }
+
+  .msg-detail-card { background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .msg-detail-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; }
+  .msg-detail-header h3 { font-size: 16px; font-weight: 700; }
+  .msg-detail-from { font-size: 13px; color: #64748B; margin-top: 4px; }
+  .close-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #94A3B8; }
+  .msg-body { background: #F8FAFC; border-radius: 8px; padding: 16px; color: #475569; line-height: 1.7; font-size: 14px; }
+  .reply-btn {
+    margin-top: 16px; background: #F1F5F9; border: none; border-radius: 8px;
+    padding: 9px 18px; cursor: pointer; font-size: 13px; font-weight: 600;
+    color: #1E293B; font-family: inherit;
+  }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    align-items: center; justify-content: center; z-index: 100;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 16px; padding: 28px; width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .modal-header h3 { font-size: 16px; font-weight: 700; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: #64748B; display: block; margin-bottom: 4px; text-transform: uppercase; }
+  .form-input {
+    width: 100%; padding: 9px 12px; border: 1px solid #E2E8F0;
+    border-radius: 8px; font-size: 14px; outline: none; font-family: inherit;
+  }
+  .form-input:focus { border-color: #3B82F6; }
+  textarea.form-input { resize: vertical; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+  /* BUTTONS */
+  .btn-primary {
+    background: linear-gradient(135deg,#3B82F6,#06B6D4); color: #fff;
+    border: none; border-radius: 8px; padding: 9px 20px;
+    cursor: pointer; font-size: 14px; font-weight: 600; font-family: inherit;
+  }
+  .btn-secondary {
+    background: #F1F5F9; border: none; border-radius: 8px;
+    padding: 9px 18px; cursor: pointer; font-size: 14px; font-family: inherit; color: #1E293B;
+  }
+  .btn-green {
+    background: linear-gradient(135deg,#10B981,#06B6D4); color: #fff;
+    border: none; border-radius: 8px; padding: 9px 18px;
+    cursor: pointer; font-size: 14px; font-weight: 600; font-family: inherit;
+  }
+
+  /* DOCUMENTS */
+  .doc-table { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+  .doc-table-header {
+    display: grid; grid-template-columns: 2fr 80px 100px 150px 130px 80px;
+    padding: 10px 20px; background: #F8FAFC; border-bottom: 1px solid #F1F5F9;
+  }
+  .doc-table-row {
+    display: grid; grid-template-columns: 2fr 80px 100px 150px 130px 80px;
+    padding: 14px 20px; border-bottom: 1px solid #F1F5F9; align-items: center;
+  }
+  .doc-table-row:last-child { border-bottom: none; }
+  .col-header { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; }
+  .doc-name-cell { display: flex; align-items: center; gap: 10; }
+  .doc-icon-box {
+    width: 36px; height: 36px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .doc-filename { font-size: 14px; font-weight: 500; }
+  .type-badge { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 700; text-align: center; }
+  .doc-cell { font-size: 13px; color: #64748B; }
+  .dl-btn {
+    background: #EFF6FF; border: none; border-radius: 6px; padding: 4px 10px;
+    cursor: pointer; font-size: 12px; color: #3B82F6; font-weight: 600; font-family: inherit;
+  }
+
+  /* ANNUAIRE */
+  .annuaire-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+  .emp-card {
+    background: #fff; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06); text-align: center;
+  }
+  .emp-avatar-wrap { position: relative; display: inline-block; margin-bottom: 12px; }
+  .emp-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 700; color: #fff; margin: 0 auto;
+  }
+  .emp-dot {
+    position: absolute; bottom: 2px; right: 2px;
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff;
+  }
+  .emp-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+  .emp-post { color: #64748B; font-size: 13px; margin-bottom: 6px; }
+  .dept-badge { background: #F1F5F9; color: #475569; font-size: 11px; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+  .msg-emp-btn {
+    margin-top: 12px; background: linear-gradient(135deg,#3B82F6,#06B6D4);
+    color: #fff; border: none; border-radius: 8px; padding: 7px 16px;
+    cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit;
+  }
+
+  /* TOAST */
+  #toast {
+    display: none; position: fixed; bottom: 24px; right: 24px;
+    background: #1E293B; color: #fff; padding: 12px 20px; border-radius: 10px;
+    font-size: 14px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    z-index: 200; animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform: translateY(0); } }
+
+  /* ONLINE STATUS */
+  .status-badge { background: #ECFDF5; color: #10B981; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">⬡</div>
+    <span class="logo-text">SR CONNECT</span>
+  </div>
+  <nav id="nav">
+    <button class="nav-btn active" onclick="goTo('dashboard',this)">
+      <span class="nav-icon">⊞</span><span class="nav-label">Tableau de bord</span>
+    </button>
+    <button class="nav-btn" onclick="goTo('actualites',this)">
+      <span class="nav-icon">📢</span><span class="nav-label">Actualités</span>
+    </button>
+    <button class="nav-btn" onclick="goTo('messages',this)" id="msg-nav">
+      <span class="nav-icon">✉</span><span class="nav-label">Messages</span>
+      <span class="badge" id="unread-badge">2</span>
+    </button>
+    <button class="nav-btn" onclick="goTo('documents',this)">
+      <span class="nav-icon">📁</span><span class="nav-label">Documents</span>
+    </button>
+    <button class="nav-btn" onclick="goTo('annuaire',this)">
+      <span class="nav-icon">👥</span><span class="nav-label">Annuaire</span>
+    </button>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" style="background:#3B82F6">MM</div>
+    <div class="user-info-text">
+      <div class="uname">Marwane Mazouze</div>
+      <div class="urole">Administrateur</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="topbar-left">
+      <button id="toggle-btn" onclick="toggleSidebar()">☰</button>
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" placeholder="Rechercher...">
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="date-label">Lun. 10 Mars 2026</span>
+      <div class="avatar" style="background:#3B82F6">MM</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h1>Bonjour</h1>
+        <p>Bienvenue sur votre espace intranet</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#EFF6FF">👥</div>
+          <div><div class="stat-value" style="color:#3B82F6">5</div><div class="stat-label">Employés</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#F5F3FF">📢</div>
+          <div><div class="stat-value" style="color:#8B5CF6">4</div><div class="stat-label">Actualités</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FEF2F2">✉</div>
+          <div><div class="stat-value" style="color:#EF4444" id="stat-unread">2</div><div class="stat-label">Non lus</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#ECFDF5">📁</div>
+          <div><div class="stat-value" style="color:#10B981">4</div><div class="stat-label">Documents</div></div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="section-card">
+          <div class="section-card-header">
+            <h3>Dernières actualités</h3>
+            <button class="see-all" onclick="goTo('actualites',document.querySelectorAll('.nav-btn')[1])">Voir tout →</button>
+          </div>
+          <div class="list-item" onclick="openActu(0)">
+            <div><span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">Réunion</span></div>
+            <div class="item-title">Réunion générale — 15 Mars</div>
+            <div class="item-meta">08 Mar 2026</div>
+          </div>
+          <div class="list-item" onclick="openActu(1)">
+            <div><span class="tag tag-cat">IT</span></div>
+            <div class="item-title">Mise à jour du système informatique</div>
+            <div class="item-meta">07 Mar 2026</div>
+          </div>
+          <div class="list-item" onclick="openActu(2)">
+            <div><span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">RH</span></div>
+            <div class="item-title">Nouveau règlement intérieur</div>
+            <div class="item-meta">05 Mar 2026</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-header">
+            <h3>Collègues en ligne</h3>
+            <span class="status-badge">● 3 en ligne</span>
+          </div>
+          <div class="online-user">
+            <div class="avatar-wrap"><div class="avatar" style="background:#3B82F6;width:36px;height:36px;font-size:12px">MM</div><div class="online-dot on"></div></div>
+            <div><div class="online-name">Marwane Mazouze</div><div class="online-post">Ingénieur Réseaux</div></div>
+          </div>
+          <div class="online-user">
+            <div class="avatar-wrap"><div class="avatar" style="background:#8B5CF6;width:36px;height:36px;font-size:12px">MK</div><div class="online-dot on"></div></div>
+            <div><div class="online-name">Malak Ould El Karda</div><div class="online-post">Chef de Projet</div></div>
+          </div>
+          <div class="online-user">
+            <div class="avatar-wrap"><div class="avatar" style="background:#EC4899;width:36px;height:36px;font-size:12px">SB</div><div class="online-dot off"></div></div>
+            <div><div class="online-name">Mohamed Sbiyi</div><div class="online-post">Développeur Web</div></div>
+          </div>
+          <div class="online-user">
+            <div class="avatar-wrap"><div class="avatar" style="background:#F59E0B;width:36px;height:36px;font-size:12px">C.M</div><div class="online-dot on"></div></div>
+            <div><div class="online-name">Chaimae Mazouze</div><div class="online-post">RH Manager</div></div>
+          </div>
+          <div class="online-user">
+            <div class="avatar-wrap"><div class="avatar" style="background:#10B981;width:36px;height:36px;font-size:12px">YA</div><div class="online-dot off"></div></div>
+            <div><div class="online-name">Youssef Amrani</div><div class="online-post">Comptable</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ACTUALITÉS ════ -->
+    <div id="page-actualites" class="page">
+      <div id="actu-list">
+        <div class="page-header"><h1>Actualités</h1><p>4 publications</p></div>
+        <div class="actu-grid">
+          <div class="actu-card important" onclick="openActu(0)">
+            <div><span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">Réunion</span></div>
+            <h3>Réunion générale — 15 Mars</h3>
+            <p>Une réunion générale est planifiée le 15 mars à 10h en salle de conférence A. Présence obligatoire...</p>
+            <div class="item-meta">Par Sara Benali · 08 Mar 2026</div>
+          </div>
+          <div class="actu-card" onclick="openActu(1)">
+            <div><span class="tag tag-cat">IT</span></div>
+            <h3>Mise à jour du système informatique</h3>
+            <p>Le service IT procèdera à une mise à jour des serveurs ce weekend. Une interruption de service est prévue...</p>
+            <div class="item-meta">Par Marwane Mazouze · 07 Mar 2026</div>
+          </div>
+          <div class="actu-card important" onclick="openActu(2)">
+            <div><span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">RH</span></div>
+            <h3>Nouveau règlement intérieur</h3>
+            <p>Le département RH vous informe de la mise en place d'un nouveau règlement intérieur disponible sur l'intranet...</p>
+            <div class="item-meta">Par Nadia Cherkaoui · 05 Mar 2026</div>
+          </div>
+          <div class="actu-card" onclick="openActu(3)">
+            <div><span class="tag tag-cat">Formation</span></div>
+            <h3>Formation : Sécurité des données</h3>
+            <p>Une formation sur la sécurité des données sera organisée le 20 mars. Inscriptions ouvertes jusqu'au 12 mars...</p>
+            <div class="item-meta">Par Karim Idrissi · 03 Mar 2026</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="actu-detail">
+        <div class="actu-detail-card">
+          <button class="back-btn" onclick="closeActu()">← Retour aux actualités</button>
+          <div id="actu-detail-tags"></div>
+          <h2 id="actu-detail-title"></h2>
+          <div class="actu-detail-meta" id="actu-detail-meta"></div>
+          <div class="actu-detail-body" id="actu-detail-body"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ MESSAGES ════ -->
+    <div id="page-messages" class="page">
+      <div class="page-header-row">
+        <div><h1 style="font-size:20px;font-weight:700">Messages</h1><p style="color:#64748B;font-size:13px;margin-top:4px" id="unread-count">2 non lus</p></div>
+        <button class="btn-primary" onclick="showCompose()">+ Nouveau message</button>
+      </div>
+
+      <div class="msg-layout no-detail" id="msg-layout">
+        <div class="inbox" id="inbox">
+          <div class="inbox-item unread" id="msg-0" onclick="openMsg(0,this)">
+            <div class="avatar" style="background:#8B5CF6;width:38px;height:38px;font-size:12px;flex-shrink:0">MK</div>
+            <div style="flex:1;overflow:hidden">
+              <div style="display:flex;justify-content:space-between">
+                <span class="inbox-sender">Malak Ould El Karda</span>
+                <span class="inbox-date">08 Mar</span>
+              </div>
+              <div class="inbox-subject">Réunion projet intranet</div>
+              <div class="unread-dot"></div>
+            </div>
+          </div>
+          <div class="inbox-item" id="msg-1" onclick="openMsg(1,this)">
+            <div class="avatar" style="background:#F59E0B;width:38px;height:38px;font-size:12px;flex-shrink:0">C.M</div>
+            <div style="flex:1;overflow:hidden">
+              <div style="display:flex;justify-content:space-between">
+                <span class="inbox-sender">Chaimae Mazouze</span>
+                <span class="inbox-date">07 Mar</span>
+              </div>
+              <div class="inbox-subject">Congé validé ✓</div>
+            </div>
+          </div>
+          <div class="inbox-item unread" id="msg-2" onclick="openMsg(2,this)">
+            <div class="avatar" style="background:#EC4899;width:38px;height:38px;font-size:12px;flex-shrink:0">SB</div>
+            <div style="flex:1;overflow:hidden">
+              <div style="display:flex;justify-content:space-between">
+                <span class="inbox-sender">Mohamed Sbiyi</span>
+                <span class="inbox-date">06 Mar</span>
+              </div>
+              <div class="inbox-subject">Bug sur la page login</div>
+              <div class="unread-dot"></div>
+            </div>
+          </div>
+        </div>
+        <div id="msg-detail" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- ════ DOCUMENTS ════ -->
+    <div id="page-documents" class="page">
+      <div class="page-header-row">
+        <div><h1 style="font-size:20px;font-weight:700">Documents</h1><p style="color:#64748B;font-size:13px;margin-top:4px">4 fichiers disponibles</p></div>
+        <button class="btn-green" onclick="showToast('✓ Fonctionnalité disponible en version PHP')">+ Ajouter un fichier</button>
+      </div>
+      <div class="doc-table">
+        <div class="doc-table-header">
+          <div class="col-header">Nom du fichier</div>
+          <div class="col-header">Type</div>
+          <div class="col-header">Taille</div>
+          <div class="col-header">Auteur</div>
+          <div class="col-header">Date</div>
+          <div class="col-header">Action</div>
+        </div>
+        <div class="doc-table-row">
+          <div class="doc-name-cell">
+            <div class="doc-icon-box" style="background:#FEF2F2">📄</div>
+            <span class="doc-filename">Règlement Intérieur 2026.pdf</span>
+          </div>
+          <div><span class="type-badge" style="background:#FEF2F2;color:#EF4444">PDF</span></div>
+          <div class="doc-cell">1.2 MB</div>
+          <div class="doc-cell">Chaimae Mazouze</div>
+          <div class="doc-cell">05 Mar 2026</div>
+          <div><button class="dl-btn" onclick="showToast('⬇ Téléchargement lancé...')">↓ DL</button></div>
+        </div>
+        <div class="doc-table-row">
+          <div class="doc-name-cell">
+            <div class="doc-icon-box" style="background:#ECFDF5">📊</div>
+            <span class="doc-filename">Bilan Financier Q1.xlsx</span>
+          </div>
+          <div><span class="type-badge" style="background:#ECFDF5;color:#10B981">XLSX</span></div>
+          <div class="doc-cell">845 KB</div>
+          <div class="doc-cell">Youssef Amrani</div>
+          <div class="doc-cell">04 Mar 2026</div>
+          <div><button class="dl-btn" onclick="showToast('⬇ Téléchargement lancé...')">↓ DL</button></div>
+        </div>
+        <div class="doc-table-row">
+          <div class="doc-name-cell">
+            <div class="doc-icon-box" style="background:#FEF2F2">📄</div>
+            <span class="doc-filename">Guide Sécurité Informatique.pdf</span>
+          </div>
+          <div><span class="type-badge" style="background:#FEF2F2;color:#EF4444">PDF</span></div>
+          <div class="doc-cell">3.4 MB</div>
+          <div class="doc-cell">Marwane Mazouze</div>
+          <div class="doc-cell">01 Mar 2026</div>
+          <div><button class="dl-btn" onclick="showToast('⬇ Téléchargement lancé...')">↓ DL</button></div>
+        </div>
+        <div class="doc-table-row">
+          <div class="doc-name-cell">
+            <div class="doc-icon-box" style="background:#F5F3FF">🖼</div>
+            <span class="doc-filename">Organigramme 2026.png</span>
+          </div>
+          <div><span class="type-badge" style="background:#F5F3FF;color:#8B5CF6">IMG</span></div>
+          <div class="doc-cell">512 KB</div>
+          <div class="doc-cell">Sara Benali</div>
+          <div class="doc-cell">28 Fév 2026</div>
+          <div><button class="dl-btn" onclick="showToast('⬇ Téléchargement lancé...')">↓ DL</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ANNUAIRE ════ -->
+    <div id="page-annuaire" class="page">
+      <div class="page-header"><h1>Annuaire</h1><p>5 employés</p></div>
+      <div class="annuaire-grid">
+        <div class="emp-card">
+          <div class="emp-avatar-wrap">
+            <div class="emp-avatar" style="background:linear-gradient(135deg,#3B82F6,#06B6D4)">MM</div>
+            <div class="emp-dot" style="background:#10B981"></div>
+          </div>
+          <div class="emp-name">Marwane Mazouze</div>
+          <div class="emp-post">Ingénieur Réseaux</div>
+          <span class="dept-badge">IT</span><br>
+          <button class="msg-emp-btn" onclick="composeToUser('Marwane Mazouze')">✉ Envoyer message</button>
+        </div>
+        <div class="emp-card">
+          <div class="emp-avatar-wrap">
+            <div class="emp-avatar" style="background:linear-gradient(135deg,#8B5CF6,#EC4899)">SB</div>
+            <div class="emp-dot" style="background:#10B981"></div>
+          </div>
+          <div class="emp-name">Malak Ould El Karda</div>
+          <div class="emp-post">Chef de Projet</div>
+          <span class="dept-badge">Management</span><br>
+          <button class="msg-emp-btn" onclick="composeToUser('Malak Ould El Karda')">✉ Envoyer message</button>
+        </div>
+        <div class="emp-card">
+          <div class="emp-avatar-wrap">
+            <div class="emp-avatar" style="background:linear-gradient(135deg,#EC4899,#F59E0B)">KI</div>
+            <div class="emp-dot" style="background:#94A3B8"></div>
+          </div>
+          <div class="emp-name">Mohamed Sbiyi</div>
+          <div class="emp-post">Développeur Web</div>
+          <span class="dept-badge">IT</span><br>
+          <button class="msg-emp-btn" onclick="composeToUser('Mohamed Sbiyi')">✉ Envoyer message</button>
+        </div>
+        <div class="emp-card">
+          <div class="emp-avatar-wrap">
+            <div class="emp-avatar" style="background:linear-gradient(135deg,#F59E0B,#10B981)">NC</div>
+            <div class="emp-dot" style="background:#10B981"></div>
+          </div>
+          <div class="emp-name">Chaimae Mazouze</div>
+          <div class="emp-post">RH Manager</div>
+          <span class="dept-badge">RH</span><br>
+          <button class="msg-emp-btn" onclick="composeToUser('Chaimae Mazouze')">✉ Envoyer message</button>
+        </div>
+        <div class="emp-card">
+          <div class="emp-avatar-wrap">
+            <div class="emp-avatar" style="background:linear-gradient(135deg,#10B981,#3B82F6)">YA</div>
+            <div class="emp-dot" style="background:#94A3B8"></div>
+          </div>
+          <div class="emp-name">Youssef Amrani</div>
+          <div class="emp-post">Comptable</div>
+          <span class="dept-badge">Finance</span><br>
+          <button class="msg-emp-btn" onclick="composeToUser('Youssef Amrani')">✉ Envoyer message</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- COMPOSE MODAL -->
+<div class="modal-overlay" id="compose-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nouveau message</h3>
+      <button class="close-btn" onclick="hideCompose()">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">À</label>
+      <input class="form-input" id="compose-to" type="text" placeholder="Nom du destinataire">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sujet</label>
+      <input class="form-input" id="compose-sujet" type="text" placeholder="Sujet du message">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message</label>
+      <textarea class="form-input" id="compose-body" rows="5" placeholder="Votre message..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="hideCompose()">Annuler</button>
+      <button class="btn-primary" onclick="sendMsg()">Envoyer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const ACTUS = [
+    { titre: "Réunion générale — 15 Mars", tags: '<span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">Réunion</span>', auteur: "Malak Ould El Karda", date: "08 Mar 2026", corps: "Une réunion générale est planifiée le 15 mars à 10h en salle de conférence A. Présence obligatoire pour tous les chefs de département. L'ordre du jour sera communiqué 48h avant la réunion." },
+    { titre: "Mise à jour du système informatique", tags: '<span class="tag tag-cat">IT</span>', auteur: "Marwane Mazouze", date: "07 Mar 2026", corps: "Le service IT procèdera à une mise à jour des serveurs ce weekend. Une interruption de service est prévue de 22h à 2h. Veuillez sauvegarder vos travaux en cours avant 21h30." },
+    { titre: "Nouveau règlement intérieur", tags: '<span class="tag tag-important">IMPORTANT</span> <span class="tag tag-cat">RH</span>', auteur: "Chaiame Mazouze", date: "05 Mar 2026", corps: "Le département RH vous informe de la mise en place d'un nouveau règlement intérieur. Ce document est disponible dans la section Documents de l'intranet. Merci de le lire attentivement." },
+    { titre: "Formation : Sécurité des données", tags: '<span class="tag tag-cat">Formation</span>', auteur: "Mohamed Sbiyi", date: "03 Mar 2026", corps: "Une formation sur la sécurité des données sera organisée le 20 mars de 9h à 17h. Les inscriptions sont ouvertes jusqu'au 12 mars via le formulaire RH. Places limitées à 20 participants." },
+  ];
+
+  const MSGS = [
+    { de: "Malak Ould El Karda", sujet: "Réunion projet intranet", corps: "Bonjour Marwane, pouvons-nous programmer une réunion demain à 14h pour discuter de l'avancement du projet intranet ? Merci de confirmer ta disponibilité.", date: "08 Mar 2026", unread: true },
+    { de: "Chaimae Mazouze", sujet: "Congé validé ✓", corps: "Votre demande de congé du 20 au 25 mars a bien été validée. Bon repos !", date: "07 Mar 2026", unread: false },
+    { de: "Mohamed Sbiyi", sujet: "Bug sur la page login", corps: "Salut, j'ai trouvé un bug sur la page de connexion en mobile. Le bouton submit ne répond pas sur iOS 16. Je t'envoie les screenshots par email.", date: "06 Mar 2026", unread: true },
+  ];
+
+  let unreadCount = 2;
+  let currentMsgItem = null;
+
+  function goTo(pageId, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  }
+
+  function openActu(i) {
+    const a = ACTUS[i];
+    document.getElementById('actu-detail-tags').innerHTML = a.tags;
+    document.getElementById('actu-detail-title').textContent = a.titre;
+    document.getElementById('actu-detail-meta').textContent = 'Par ' + a.auteur + ' · ' + a.date;
+    document.getElementById('actu-detail-body').textContent = a.corps;
+    document.getElementById('actu-list').style.display = 'none';
+    document.getElementById('actu-detail').classList.add('show');
+    goTo('actualites', document.querySelectorAll('.nav-btn')[1]);
+  }
+
+  function closeActu() {
+    document.getElementById('actu-list').style.display = 'block';
+    document.getElementById('actu-detail').classList.remove('show');
+  }
+
+  function openMsg(i, el) {
+    if (currentMsgItem) currentMsgItem.classList.remove('active');
+    el.classList.add('active');
+    currentMsgItem = el;
+
+    if (MSGS[i].unread) {
+      MSGS[i].unread = false;
+      el.classList.remove('unread');
+      const dot = el.querySelector('.unread-dot');
+      if (dot) dot.remove();
+      unreadCount--;
+      updateUnread();
+    }
+
+    const m = MSGS[i];
+    const layout = document.getElementById('msg-layout');
+    layout.classList.remove('no-detail');
+    document.getElementById('msg-detail').style.display = 'block';
+    document.getElementById('msg-detail').innerHTML = `
+      <div class="msg-detail-card">
+        <div class="msg-detail-header">
+          <div>
+            <h3>${m.sujet}</h3>
+            <div class="msg-detail-from">De : ${m.de} · ${m.date}</div>
+          </div>
+          <button class="close-btn" onclick="closeMsg()">×</button>
+        </div>
+        <div class="msg-body">${m.corps}</div>
+        <button class="reply-btn" onclick="composeReply('${m.de}','Re: ${m.sujet}')">↩ Répondre</button>
+      </div>
+    `;
+  }
+
+  function closeMsg() {
+    if (currentMsgItem) currentMsgItem.classList.remove('active');
+    currentMsgItem = null;
+    document.getElementById('msg-layout').classList.add('no-detail');
+    document.getElementById('msg-detail').style.display = 'none';
+  }
+
+  function updateUnread() {
+    const badge = document.getElementById('unread-badge');
+    const stat = document.getElementById('stat-unread');
+    const cnt = document.getElementById('unread-count');
+    badge.textContent = unreadCount;
+    badge.style.display = unreadCount > 0 ? 'block' : 'none';
+    if (stat) stat.textContent = unreadCount;
+    if (cnt) cnt.textContent = unreadCount + ' non lus';
+  }
+
+  function showCompose() {
+    document.getElementById('compose-modal').classList.add('show');
+  }
+
+  function hideCompose() {
+    document.getElementById('compose-modal').classList.remove('show');
+    document.getElementById('compose-to').value = '';
+    document.getElementById('compose-sujet').value = '';
+    document.getElementById('compose-body').value = '';
+  }
+
+  function composeToUser(name) {
+    goTo('messages', document.querySelectorAll('.nav-btn')[2]);
+    document.getElementById('compose-to').value = name;
+    showCompose();
+  }
+
+  function composeReply(to, sujet) {
+    document.getElementById('compose-to').value = to;
+    document.getElementById('compose-sujet').value = sujet;
+    showCompose();
+  }
+
+  function sendMsg() {
+    const to = document.getElementById('compose-to').value.trim();
+    const sujet = document.getElementById('compose-sujet').value.trim();
+    if (!to || !sujet) { showToast('⚠ Veuillez remplir les champs obligatoires'); return; }
+
+    const inbox = document.getElementById('inbox');
+    const newItem = document.createElement('div');
+    newItem.className = 'inbox-item';
+    newItem.innerHTML = `
+      <div class="avatar" style="background:#3B82F6;width:38px;height:38px;font-size:12px;flex-shrink:0">→</div>
+      <div style="flex:1;overflow:hidden">
+        <div style="display:flex;justify-content:space-between">
+          <span class="inbox-sender" style="color:#64748B">Envoyé à ${to}</span>
+          <span class="inbox-date">10 Mar</span>
+        </div>
+        <div class="inbox-subject">${sujet}</div>
+      </div>
+    `;
+    inbox.insertBefore(newItem, inbox.firstChild);
+    hideCompose();
+    showToast('✓ Message envoyé avec succès !');
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  // Close modal on overlay click
+  document.getElementById('compose-modal').addEventListener('click', function(e) {
+    if (e.target === this) hideCompose();
+  });
+
+  updateUnread();
+</script>
+</body>
+</html>
